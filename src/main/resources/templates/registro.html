@@ -5,64 +5,133 @@
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sugar Loyalty - Registro</title>
+    <title>Sugar Loyalty - Acceso y Registro</title>
     <!-- Tailwind CSS desde CDN para dar diseño rápido y moderno -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body class="min-h-screen flex flex-col items-center justify-items pt-6 pb-12"
+<body class="min-h-screen flex flex-col items-center justify-items pt-6 pb-12 px-4"
       style="background-image: url('/images/FondoRegistro.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
 
 <div class="-mb-[90px] text-center z-10 relative">
     <img src="/images/LogoBlanco.PNG" alt="Sugar Pop Logo" class="w-66 h-66 mx-auto object-contain drop-shadow-md" onerror="this.style.display='none'">
-
 </div>
 
 <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md border border-pink-100 relative z-20">
     <!-- Encabezado con la marca -->
-    <div class="text-center mb-6">
+    <div class="text-center mb-5">
         <h1 class="text-3xl font-extrabold text-pink-700">SUGAR POP</h1>
         <p class="text-gray-500 text-sm mt-1">¡Suma puntos y canjea tus postres favoritos!</p>
     </div>
 
-    <!-- Formulario de Registro -->
-    <form id="formRegistro" class="space-y-4">
-        <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Nombre</label>
-            <input type="text" id="nombre" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="Tu nombre">
-        </div>
+    <!-- PASO 1: Cuadro inicial "Iniciar Sesión" o "Registrarse" -->
+    <div id="pasoEleccion" class="space-y-3.5 pt-1 pb-2">
+        <p class="text-center text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">
+            Selecciona una opción para continuar
+        </p>
 
-        <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Apellido</label>
-            <input type="text" id="apellido" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="Tu apellido">
-        </div>
-
-        <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Teléfono (WhatsApp)</label>
-            <input type="tel" id="telefono" required pattern="[0-9]{10}" maxlength="10" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="10 dígitos">
-        </div>
-
-        <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Correo Electrónico</label>
-            <input type="email" id="email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="tu@correo.com">
-        </div>
-
-        <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Fecha de Nacimiento</label>
-            <input type="date" id="fechaNacimiento" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none">
-        </div>
-
-        <button type="submit" id="btnSubmit" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 rounded-lg shadow-md transition duration-200 mt-2">
-            ¡Registrarme y Obtener QR!
+        <button type="button" onclick="mostrarPaso('login')"
+                class="w-full bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-xl shadow-md transition flex items-center justify-between">
+            <div class="text-left">
+                <span class="block text-base font-extrabold leading-tight">Iniciar Sesión</span>
+                <span class="block text-xs text-purple-100 mt-0.5">Ya tengo cuenta registrada</span>
+            </div>
+            <span class="text-lg font-bold text-purple-200">&rarr;</span>
         </button>
-    </form>
+
+        <button type="button" onclick="mostrarPaso('registro')"
+                class="w-full bg-pink-500 hover:bg-pink-600 text-white p-4 rounded-xl shadow-md transition flex items-center justify-between">
+            <div class="text-left">
+                <span class="block text-base font-extrabold leading-tight">Registrarse</span>
+                <span class="block text-xs text-pink-100 mt-0.5">Soy nuevo y quiero obtener mi código QR</span>
+            </div>
+            <span class="text-lg font-bold text-pink-100">&rarr;</span>
+        </button>
+    </div>
+
+    <!-- Contenedor de Formularios (Oculto inicialmente hasta elegir una opción) -->
+    <div id="contenedorFormularios" class="hidden">
+        <button type="button" onclick="mostrarPaso('eleccion')"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 hover:text-purple-900 mb-2">
+            &larr; Volver a las opciones
+        </button>
+
+        <div class="flex border-b border-gray-200 mb-4">
+            <button type="button" id="tabLogin" onclick="mostrarPaso('login')"
+                    class="flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition">
+                Iniciar Sesión
+            </button>
+            <button type="button" id="tabRegistro" onclick="mostrarPaso('registro')"
+                    class="flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition">
+                Registrarse
+            </button>
+        </div>
+
+        <!-- Formulario de Inicio de Sesión -->
+        <form id="formLogin" class="space-y-4 hidden">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Teléfono Registrado (WhatsApp)</label>
+                <input type="tel" id="telefonoLogin" required pattern="[0-9]{10}" maxlength="10"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                       placeholder="10 dígitos (ej. 5512345678)">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Correo Electrónico Registrado</label>
+                <input type="email" id="emailLogin" required
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                       placeholder="tu@correo.com">
+            </div>
+
+            <button type="submit" id="btnLoginSubmit"
+                    class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg shadow-md transition duration-200">
+                Iniciar Sesión y Ver Mi QR
+            </button>
+        </form>
+
+        <!-- Formulario de Registro -->
+        <form id="formRegistro" class="space-y-4 hidden">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Nombre</label>
+                <input type="text" id="nombre" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="Tu nombre">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Apellido</label>
+                <input type="text" id="apellido" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="Tu apellido">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Teléfono (WhatsApp)</label>
+                <input type="tel" id="telefono" required pattern="[0-9]{10}" maxlength="10" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="10 dígitos">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Correo Electrónico</label>
+                <input type="email" id="email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none" placeholder="tu@correo.com">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Fecha de Nacimiento</label>
+                <input type="date" id="fechaNacimiento" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-pink-400 focus:outline-none">
+            </div>
+
+            <button type="submit" id="btnSubmit" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 rounded-lg shadow-md transition duration-200 mt-2">
+                ¡Registrarme y Obtener QR!
+            </button>
+        </form>
+    </div>
 
     <!-- Cuadro de Notificación / Mensaje -->
     <div id="mensajeResultado" class="hidden mt-4 p-3 rounded-lg text-center text-sm font-medium"></div>
 
-
     <!-- Sección de Código QR para usuarios iOS y Android -->
     <div id="seccionQr" class="mt-6 p-6 bg-white rounded-xl shadow-md border border-pink-100 text-center hidden">
+        <div class="bg-pink-50 p-3 rounded-xl border border-pink-200 mb-4">
+            <p id="nombreClienteActivo" class="text-base font-bold text-gray-900"></p>
+            <p class="text-xs text-gray-500 mt-0.5">Puntos Disponibles: <strong id="puntosClienteActivo" class="text-pink-600 text-lg">0</strong></p>
+        </div>
+
         <h3 class="text-lg font-bold text-gray-800 mb-2">Tu Tarjeta Digital (Código QR)</h3>
         <p class="text-sm text-gray-600 mb-4">Muestra este código QR en caja para acumular puntos rápidamente.</p>
 
@@ -72,31 +141,152 @@
         </div>
 
         <!-- Botón de Descarga -->
-        <a id="btnDescargarQr" href="" download="sugar-pop-qr.png"
-           class="inline-block bg-pink-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-pink-700 transition">
-            Descargar Código QR
-        </a>
+        <div class="flex flex-col gap-2">
+            <a id="btnDescargarQr" href="" download="sugar-pop-qr.png"
+               class="inline-block bg-pink-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-pink-700 transition">
+                Descargar Código QR
+            </a>
+            <button type="button" onclick="cerrarSesion()"
+                    class="inline-block bg-purple-100 text-purple-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-purple-200 transition">
+                Cerrar Sesión
+            </button>
+        </div>
     </div>
 </div>
 
 <!-- Script en JavaScript para conectar el formulario con el Backend -->
 <script>
-    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
-    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfMeta = document.querySelector('meta[name="_csrf"]');
+    const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+    const csrfToken = csrfMeta ? csrfMeta.content : '';
+    const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.content : 'X-CSRF-TOKEN';
 
     function headersConCsrf(headers = {}) {
+        if (!csrfToken) return headers;
         return {
             ...headers,
             [csrfHeader]: csrfToken
         };
     }
 
+    function limpiarMensaje() {
+        const mensajeDiv = document.getElementById('mensajeResultado');
+        mensajeDiv.classList.add('hidden');
+        mensajeDiv.innerHTML = '';
+    }
+
+    function mostrarPaso(paso) {
+        limpiarMensaje();
+        const pasoEleccion = document.getElementById('pasoEleccion');
+        const contenedorFormularios = document.getElementById('contenedorFormularios');
+        const formLogin = document.getElementById('formLogin');
+        const formRegistro = document.getElementById('formRegistro');
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegistro = document.getElementById('tabRegistro');
+        const seccionQr = document.getElementById('seccionQr');
+
+        seccionQr.classList.add('hidden');
+
+        if (paso === 'eleccion') {
+            pasoEleccion.classList.remove('hidden');
+            contenedorFormularios.classList.add('hidden');
+            return;
+        }
+
+        pasoEleccion.classList.add('hidden');
+        contenedorFormularios.classList.remove('hidden');
+
+        if (paso === 'login') {
+            formLogin.classList.remove('hidden');
+            formRegistro.classList.add('hidden');
+            tabLogin.className = 'flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition border-purple-600 text-purple-700';
+            tabRegistro.className = 'flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition border-transparent text-gray-400 hover:text-gray-600';
+        } else {
+            formLogin.classList.add('hidden');
+            formRegistro.classList.remove('hidden');
+            tabRegistro.className = 'flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition border-pink-500 text-pink-600';
+            tabLogin.className = 'flex-1 py-2.5 px-3 text-center font-bold text-xs border-b-2 transition border-transparent text-gray-400 hover:text-gray-600';
+        }
+    }
+
+    function mostrarTarjetaQr(cliente, textoExito) {
+        const mensajeDiv = document.getElementById('mensajeResultado');
+        const seccionQr = document.getElementById('seccionQr');
+        const pasoEleccion = document.getElementById('pasoEleccion');
+        const contenedorFormularios = document.getElementById('contenedorFormularios');
+
+        pasoEleccion.classList.add('hidden');
+        contenedorFormularios.classList.add('hidden');
+
+        mensajeDiv.className = 'mt-4 p-3 rounded-lg text-center text-sm font-medium bg-green-100 text-green-700';
+        mensajeDiv.innerHTML = textoExito;
+        mensajeDiv.classList.remove('hidden');
+
+        document.getElementById('nombreClienteActivo').textContent = cliente.nombre || 'Cliente Sugar Pop';
+        document.getElementById('puntosClienteActivo').textContent = cliente.puntosActuales ?? 0;
+
+        const urlQr = `/api/clientes/${encodeURIComponent(cliente.telefono)}/qr`;
+        document.getElementById('imagenQrCliente').src = urlQr;
+        document.getElementById('btnDescargarQr').href = `${urlQr}/descargar`;
+        seccionQr.classList.remove('hidden');
+    }
+
+    function cerrarSesion() {
+        localStorage.removeItem('sugarpop_cliente_sesion');
+        mostrarPaso('eleccion');
+    }
+
+    // 1. Iniciar Sesión
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnLoginSubmit');
+        btn.disabled = true;
+        btn.innerText = 'Verificando tus datos...';
+        limpiarMensaje();
+
+        const payload = {
+            telefono: document.getElementById('telefonoLogin').value.trim(),
+            email: document.getElementById('emailLogin').value.trim()
+        };
+
+        const mensajeDiv = document.getElementById('mensajeResultado');
+
+        try {
+            const response = await fetch('/api/clientes/login-cliente', {
+                method: 'POST',
+                headers: headersConCsrf({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (response.ok && data.cliente) {
+                localStorage.setItem('sugarpop_cliente_sesion', JSON.stringify(data.cliente));
+                mostrarTarjetaQr(data.cliente, `¡Bienvenido(a) de nuevo, <strong>${data.cliente.nombre}</strong>!`);
+                document.getElementById('formLogin').reset();
+            } else {
+                const errorMsg = data.mensaje || 'El teléfono o correo electrónico no coinciden.';
+                mensajeDiv.className = 'mt-4 p-3 rounded-lg text-center text-sm font-medium bg-red-100 text-red-700';
+                mensajeDiv.innerHTML = `<strong>Error:</strong> ${errorMsg}`;
+                mensajeDiv.classList.remove('hidden');
+            }
+        } catch (err) {
+            mensajeDiv.className = 'mt-4 p-3 rounded-lg text-center text-sm font-medium bg-red-100 text-red-700';
+            mensajeDiv.innerHTML = 'Error de conexión con el servidor.';
+            mensajeDiv.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Iniciar Sesión y Ver Mi QR';
+        }
+    });
+
+    // 2. Nuevo Registro
     document.getElementById('formRegistro').addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const btnSubmit = document.getElementById('btnSubmit');
         btnSubmit.disabled = true;
         btnSubmit.innerText = 'Procesando registro...';
+        limpiarMensaje();
 
         const telefonoVal = document.getElementById('telefono').value.trim();
         const payload = {
@@ -108,9 +298,6 @@
         };
 
         const mensajeDiv = document.getElementById('mensajeResultado');
-        const seccionQr = document.getElementById('seccionQr');
-
-        seccionQr.classList.add('hidden');
 
         try {
             const response = await fetch('/api/clientes', {
@@ -122,17 +309,14 @@
             const data = await response.json();
 
             if (response.ok) {
-                const nombreCliente = (data.cliente && data.cliente.nombre) ? data.cliente.nombre : payload.nombre;
-
-                mensajeDiv.className = 'mt-4 p-3 rounded-lg text-center text-sm font-medium bg-green-100 text-green-700';
-                mensajeDiv.innerHTML = `¡Registro exitoso, <strong>${nombreCliente}</strong>! Ya puedes acumular tus puntos en caja.`;
-                mensajeDiv.classList.remove('hidden');
-
-                const urlQr = `/api/clientes/${encodeURIComponent(telefonoVal)}/qr`;
-                document.getElementById('imagenQrCliente').src = urlQr;
-                document.getElementById('btnDescargarQr').href = `${urlQr}/descargar`;
-                seccionQr.classList.remove('hidden');
-
+                const clienteObj = data.cliente || {
+                    nombre: `${payload.nombre} ${payload.apellido}`,
+                    telefono: telefonoVal,
+                    email: payload.email,
+                    puntosActuales: 0
+                };
+                localStorage.setItem('sugarpop_cliente_sesion', JSON.stringify(clienteObj));
+                mostrarTarjetaQr(clienteObj, `¡Registro exitoso, <strong>${clienteObj.nombre}</strong>! Ya puedes acumular tus puntos en caja.`);
                 document.getElementById('formRegistro').reset();
             } else {
                 let errorMsg = 'Error al registrar el cliente.';

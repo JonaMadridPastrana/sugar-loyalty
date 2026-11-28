@@ -6,32 +6,189 @@
     <title>Sugar Loyalty - Tarjeta Digital | Sugar Pop</title>
 
     <!-- Configuración PWA General -->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest-v5.json" />
     <meta name="theme-color" content="#A48FFF" />
     <meta name="description" content="¡Suma puntos y canjea tus postres favoritos en Sugar Pop Repostería Creativa!" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192-v5.png" />
 
     <!-- Compatibilidad PWA para iOS (iPhone / iPad) -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Sugar Pop" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5" />
     <script>
-      // Limpia cachés antiguas de Service Worker en iOS Safari si hubo una actualización
+      // Limpia cachés antiguas de Service Worker en iOS y Android si hubo una actualización
       if ('caches' in window) {
         caches.keys().then(function (names) {
           names.forEach(function (name) {
-            if (name !== 'sugar-pop-pwa-v5') {
+            if (name !== 'sugar-pop-pwa-v8') {
               caches.delete(name);
             }
           });
         });
       }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').then(function (reg) {
+          reg.update();
+        });
+      }
     </script>
-    <script type="module" crossorigin src="/assets/index-Cqajb7GD.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Dhz0-Saw.css">
+    <script type="module" crossorigin src="/assets/index-CArhV9lT.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DAKAf1A1.css">
   </head>
   <body class="bg-purple-100 text-gray-800 antialiased selection:bg-purple-200 selection:text-purple-900">
     <div id="root"></div>
+
+    <!-- Botón flotante para que el cliente active las notificaciones Push -->
+    <div id="sugarPushBanner" style="display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; width: 92%; max-width: 400px;">
+      <button id="btnActivarPushCliente" type="button"
+              style="width: 100%; background: linear-gradient(135deg, #db2777, #7c3aed); color: white; font-weight: 700; font-size: 13px; padding: 12px 16px; border-radius: 9999px; border: 2px solid rgba(255,255,255,0.8); box-shadow: 0 10px 25px rgba(124, 58, 237, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <span>🔔</span>
+        <span id="txtActivarPushCliente">Activar notificaciones de promos y regalos</span>
+      </button>
+    </div>
+
+    <script>
+      (function () {
+        const API_BASE = window.location.hostname.includes('netlify.app')
+          ? 'https://sugar-loyalty.onrender.com/api'
+          : '/api';
+
+        const banner = document.getElementById('sugarPushBanner');
+        const btn = document.getElementById('btnActivarPushCliente');
+        const txt = document.getElementById('txtActivarPushCliente');
+        let ultimoTelefonoSincronizado = null;
+
+        // Convierte la llave pública VAPID (Base64) a Uint8Array binario para el navegador
+        function urlBase64ToUint8Array(base64String) {
+          const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+          const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+          const rawData = window.atob(base64);
+          const outputArray = new Uint8Array(rawData.length);
+          for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+          }
+          return outputArray;
+        }
+
+        function obtenerClienteLogueado() {
+          try {
+            const raw = localStorage.getItem('sugarpop_cliente_sesion');
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && parsed.telefono ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        // Envía la suscripción del navegador a nuestro backend Spring Boot
+        async function enviarSuscripcionAlBackend(telefono, subscription) {
+          const subJson = subscription.toJSON();
+          const resp = await fetch(API_BASE + '/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              telefono: telefono,
+              endpoint: subJson.endpoint,
+              p256dh: subJson.keys.p256dh,
+              auth: subJson.keys.auth
+            })
+          });
+          if (!resp.ok) {
+            throw new Error('No se pudo guardar la suscripción en el servidor');
+          }
+          ultimoTelefonoSincronizado = telefono;
+        }
+
+        // Revisa si el cliente inició sesión en la PWA para mostrarle el botón
+        async function verificarEstadoPush() {
+          const cliente = obtenerClienteLogueado();
+          if (!cliente) {
+            banner.style.display = 'none';
+            return;
+          }
+
+          // Si el navegador no soporta Push (ej. iPhone sin agregar a Pantalla de Inicio)
+          if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            banner.style.display = 'block';
+            txt.textContent = '📱 En iPhone: Agrega la app a Pantalla de Inicio para recibir notificaciones';
+            return;
+          }
+
+          if (Notification.permission === 'granted') {
+            try {
+              const reg = await navigator.serviceWorker.ready;
+              const sub = await reg.pushManager.getSubscription();
+              if (sub) {
+                if (ultimoTelefonoSincronizado !== cliente.telefono) {
+                  await enviarSuscripcionAlBackend(cliente.telefono, sub);
+                }
+                banner.style.display = 'none';
+                return;
+              }
+            } catch (e) {
+              console.warn('Aviso verificando suscripción Push:', e);
+            }
+          }
+
+          banner.style.display = 'block';
+        }
+
+        btn.addEventListener('click', async function () {
+          const cliente = obtenerClienteLogueado();
+          if (!cliente) return;
+
+          if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            alert('Para activar notificaciones en iPhone, toca el botón Compartir de Safari y selecciona "Agregar a pantalla de inicio".');
+            return;
+          }
+
+          btn.disabled = true;
+          txt.textContent = '⏳ Activando notificaciones...';
+
+          try {
+            const permiso = await Notification.requestPermission();
+            if (permiso !== 'granted') {
+              alert('Debes permitir las notificaciones en tu navegador para recibir promociones y avisos.');
+              txt.textContent = '🔔 Activar notificaciones de promos y regalos';
+              btn.disabled = false;
+              return;
+            }
+
+            const reg = await navigator.serviceWorker.register('/sw.js');
+            await navigator.serviceWorker.ready;
+
+            const keyResp = await fetch(API_BASE + '/push/public-key');
+            const keyData = await keyResp.json();
+
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+              });
+            }
+
+            await enviarSuscripcionAlBackend(cliente.telefono, sub);
+
+            btn.style.background = '#059669';
+            txt.textContent = '✅ ¡Notificaciones activadas!';
+            setTimeout(function () {
+              banner.style.display = 'none';
+            }, 2500);
+          } catch (err) {
+            console.error('Error al activar notificaciones:', err);
+            alert('No se pudieron activar las notificaciones: ' + err.message);
+            txt.textContent = '🔔 Activar notificaciones de promos y regalos';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        setInterval(verificarEstadoPush, 1500);
+        verificarEstadoPush();
+      })();
+    </script>
   </body>
 </html>

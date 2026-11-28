@@ -48,7 +48,7 @@ public class SecurityConfig {
         http
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/clientes", "/api/clientes/login-cliente")
+                .ignoringRequestMatchers("/api/clientes", "/api/clientes/login-cliente", "/api/push/subscribe")
             )
             .authorizeHttpRequests(auth -> auth
                 // Permitir preflight CORS (OPTIONS) desde la PWA en Netlify
@@ -74,12 +74,18 @@ public class SecurityConfig {
                     "/favicon.ico"
                 ).permitAll()
 
-                // El registro, el login de cliente (teléfono + email) y el QR son públicos para la PWA
-                .requestMatchers(HttpMethod.POST, "/api/clientes", "/api/clientes/login-cliente").permitAll()
+                // El registro, el login de cliente, la suscripción Push y el QR son públicos para la PWA
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/clientes",
+                    "/api/clientes/login-cliente",
+                    "/api/push/subscribe"
+                ).permitAll()
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/clientes/*/qr",
-                    "/api/clientes/*/qr/descargar"
+                    "/api/clientes/*/qr/descargar",
+                    "/api/push/public-key"
                 ).permitAll()
 
                 // POS y las APIs que utiliza: requieren autenticación del cajero

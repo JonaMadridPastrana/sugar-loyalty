@@ -68,7 +68,9 @@ public class ClienteController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "success", true,
                 "mensaje", "¡Cliente registrado con éxito!",
-                "cliente", nuevoCliente
+                "cliente", nuevoCliente,
+                "recompensas", recompensaService.obtenerTodasLasRecompensas(),
+                "transacciones", List.of()
         ));
     }
 

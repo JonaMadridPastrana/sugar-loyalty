@@ -54,7 +54,7 @@ public class CumpleanosScheduler {
         LocalDate hoy = LocalDate.now();
 
         // getMonthValue() → número del mes (Octubre = 10)
-        int mes = hoy.getMonthValue();
+       // int mes = hoy.getMonthValue();
 
         // TextStyle.FULL_STANDALONE con Locale("es") → nombre en español con mayúscula
         // Ejemplo: "Octubre", "Noviembre", "Diciembre"
