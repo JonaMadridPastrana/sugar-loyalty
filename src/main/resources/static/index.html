@@ -39,14 +39,47 @@
   <body class="bg-purple-100 text-gray-800 antialiased selection:bg-purple-200 selection:text-purple-900">
     <div id="root"></div>
 
-    <!-- Botón flotante para que el cliente active las notificaciones Push -->
-    <div id="sugarPushBanner" style="display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; width: 92%; max-width: 400px;">
-      <button id="btnActivarPushCliente" type="button"
-              style="width: 100%; background: linear-gradient(135deg, #db2777, #7c3aed); color: white; font-weight: 700; font-size: 13px; padding: 12px 16px; border-radius: 9999px; border: 2px solid rgba(255,255,255,0.8); box-shadow: 0 10px 25px rgba(124, 58, 237, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
-        <span>🔔</span>
-        <span id="txtActivarPushCliente">Activar notificaciones de promos y regalos</span>
-      </button>
+    <!-- ===================================================================== -->
+    <!-- VENTANA EMERGENTE (MODAL TIPO APP) PARA AUTORIZAR NOTIFICACIONES PUSH -->
+    <!-- ===================================================================== -->
+    <div id="sugarPushBanner"
+         style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+      <div style="background: #ffffff; width: 100%; max-width: 360px; border-radius: 24px; padding: 28px 22px 22px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border: 2px solid #fbcfe8; animation: sugarPopIn 0.25s ease-out;">
+        
+        <!-- Icono circular superior -->
+        <div style="width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 9999px; background: linear-gradient(135deg, #fce7f3, #ede9fe); display: flex; align-items: center; justify-content: center; font-size: 34px; box-shadow: 0 4px 12px rgba(219, 39, 119, 0.15);">
+          🔔
+        </div>
+
+        <h3 style="margin: 0 0 8px; font-size: 19px; font-weight: 800; color: #1f2937; line-height: 1.25;">
+          ¡Activa tus notificaciones! 🧁
+        </h3>
+
+        <p id="descModalPush" style="margin: 0 0 22px; font-size: 13.5px; color: #6b7280; line-height: 1.5;">
+          Permite que <strong>Sugar Pop</strong> te envíe avisos de promociones 2x1, recompensas nuevas y regalos especiales directo a tu celular.
+        </p>
+
+        <!-- Botón Principal: Autorizar Permiso -->
+        <button id="btnActivarPushCliente" type="button"
+                style="width: 100%; background: linear-gradient(135deg, #db2777, #7c3aed); color: #ffffff; font-weight: 700; font-size: 14px; padding: 13px 18px; border-radius: 14px; border: none; box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px;">
+          <span>🔔</span>
+          <span id="txtActivarPushCliente">Permitir notificaciones</span>
+        </button>
+
+        <!-- Botón Secundario: Cerrar por ahora -->
+        <button id="btnCerrarModalPush" type="button"
+                style="width: 100%; background: transparent; color: #9ca3af; font-weight: 600; font-size: 12.5px; padding: 8px; border: none; cursor: pointer;">
+          Ahora no
+        </button>
+      </div>
     </div>
+
+    <style>
+      @keyframes sugarPopIn {
+        from { opacity: 0; transform: scale(0.92) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+    </style>
 
     <script>
       (function () {
@@ -56,8 +89,16 @@
 
         const banner = document.getElementById('sugarPushBanner');
         const btn = document.getElementById('btnActivarPushCliente');
+        const btnCerrar = document.getElementById('btnCerrarModalPush');
         const txt = document.getElementById('txtActivarPushCliente');
+        const desc = document.getElementById('descModalPush');
         let ultimoTelefonoSincronizado = null;
+        let modalDescartadoEnEstaSesion = false;
+
+        btnCerrar.addEventListener('click', function () {
+          modalDescartadoEnEstaSesion = true;
+          banner.style.display = 'none';
+        });
 
         // Convierte la llave pública VAPID (Base64) a Uint8Array binario para el navegador
         function urlBase64ToUint8Array(base64String) {
@@ -101,18 +142,24 @@
           ultimoTelefonoSincronizado = telefono;
         }
 
-        // Revisa si el cliente inició sesión en la PWA para mostrarle el botón
+        // Revisa si el cliente inició sesión en la PWA para mostrarle la ventana emergente
         async function verificarEstadoPush() {
           const cliente = obtenerClienteLogueado();
           if (!cliente) {
             banner.style.display = 'none';
+            modalDescartadoEnEstaSesion = false;
+            return;
+          }
+
+          if (modalDescartadoEnEstaSesion) {
             return;
           }
 
           // Si el navegador no soporta Push (ej. iPhone sin agregar a Pantalla de Inicio)
           if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-            banner.style.display = 'block';
-            txt.textContent = '📱 En iPhone: Agrega la app a Pantalla de Inicio para recibir notificaciones';
+            banner.style.display = 'flex';
+            desc.innerHTML = '📱 <strong>¿Usas iPhone?</strong> Toca el botón <strong>Compartir</strong> en Safari y selecciona <strong>"Agregar a pantalla de inicio"</strong> para poder activar las notificaciones.';
+            txt.textContent = 'Entendido';
             return;
           }
 
@@ -132,7 +179,7 @@
             }
           }
 
-          banner.style.display = 'block';
+          banner.style.display = 'flex';
         }
 
         btn.addEventListener('click', async function () {
@@ -140,7 +187,8 @@
           if (!cliente) return;
 
           if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-            alert('Para activar notificaciones en iPhone, toca el botón Compartir de Safari y selecciona "Agregar a pantalla de inicio".');
+            modalDescartadoEnEstaSesion = true;
+            banner.style.display = 'none';
             return;
           }
 
@@ -151,7 +199,7 @@
             const permiso = await Notification.requestPermission();
             if (permiso !== 'granted') {
               alert('Debes permitir las notificaciones en tu navegador para recibir promociones y avisos.');
-              txt.textContent = '🔔 Activar notificaciones de promos y regalos';
+              txt.textContent = 'Permitir notificaciones';
               btn.disabled = false;
               return;
             }
@@ -176,11 +224,11 @@
             txt.textContent = '✅ ¡Notificaciones activadas!';
             setTimeout(function () {
               banner.style.display = 'none';
-            }, 2500);
+            }, 1500);
           } catch (err) {
             console.error('Error al activar notificaciones:', err);
             alert('No se pudieron activar las notificaciones: ' + err.message);
-            txt.textContent = '🔔 Activar notificaciones de promos y regalos';
+            txt.textContent = 'Permitir notificaciones';
           } finally {
             btn.disabled = false;
           }
