@@ -25,13 +25,13 @@ public class WebPushService {
     private final PushSubscriptionRepository subscriptionRepository;
     private final ClienteRepository clienteRepository;
 
-    @Value("${vapid.public.key}")
+    @Value("${vapid.public.key:BODrZKkwL9CmLZLAvkNtzl7s7jRVUSTTLPmpFuE_j3DQnQjc0mE4sh6mwEEewnBPTAYZBmHypYzfGM95WPz3RAU}")
     private String publicKey;
 
-    @Value("${vapid.private.key}")
+    @Value("${vapid.private.key:WDRCC7EaJ9XIr6SZsmDBfjiCW4zkIUtkz8qAeJ-x6rQ}")
     private String privateKey;
 
-    @Value("${vapid.subject}")
+    @Value("${vapid.subject:mailto:sugarpopcakes14@gmail.com}")
     private String subject;
 
     private PushService pushService;
